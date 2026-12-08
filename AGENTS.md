@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Desktop architecture
+- Keep native camera processing in a separate Python worker controlled by Electron, not SSR; OS camera APIs cannot run in the hosted runtime.
+- Keep models and media as asset pointers and materialize them for offline desktop packaging; native libraries require real local files.
+- Keep original effect implementations separate from new effect modules; preserving their rendering prevents migration regressions.
+- Use bounded JSON-line commands/status and latest-frame delivery for the worker bridge; preview backpressure must not block video processing.

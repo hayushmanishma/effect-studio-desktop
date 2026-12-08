@@ -1,0 +1,6 @@
+mediapipe==0.10.35
+opencv-contrib-python==4.14.0.94
+numpy>=2.0,<3
+pyvirtualcam==0.15.0
+pygame==2.6.1
+pyinstaller>=6,<7

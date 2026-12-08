@@ -1,0 +1,100 @@
+[
+  {
+    "capability": "code",
+    "source": "uploaded Python archive",
+    "outcome": "migrate",
+    "status": "in_progress",
+    "next_action": "Integrate engine and Electron"
+  },
+  {
+    "capability": "schema",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "not_applicable",
+    "next_action": "No application database detected"
+  },
+  {
+    "capability": "records",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "not_applicable",
+    "next_action": "No application records detected"
+  },
+  {
+    "capability": "auth identities",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "accepted",
+    "next_action": "No accounts requested; licensing removed"
+  },
+  {
+    "capability": "authorization",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "accepted",
+    "next_action": "Licensing explicitly excluded"
+  },
+  {
+    "capability": "uploaded file bytes",
+    "source": "uploaded Python archive",
+    "outcome": "preserve",
+    "status": "in_progress",
+    "next_action": "Materialize bundled models and assets"
+  },
+  {
+    "capability": "external providers",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "accepted",
+    "next_action": "Firebase licensing removed by request"
+  },
+  {
+    "capability": "public endpoints",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "not_applicable",
+    "next_action": "No retained public endpoints"
+  },
+  {
+    "capability": "callbacks",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "not_applicable",
+    "next_action": "No retained callbacks"
+  },
+  {
+    "capability": "webhooks",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "not_applicable",
+    "next_action": "No retained webhooks"
+  },
+  {
+    "capability": "schedules",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "not_applicable",
+    "next_action": "No schedules"
+  },
+  {
+    "capability": "secrets",
+    "source": "uploaded Python archive",
+    "outcome": "excluded",
+    "status": "accepted",
+    "next_action": "No licensing keys required"
+  },
+  {
+    "capability": "cutover",
+    "source": "uploaded Python archive",
+    "outcome": "desktop",
+    "status": "pending",
+    "next_action": "Build portable Windows package"
+  },
+  {
+    "capability": "verification",
+    "source": "uploaded Python archive",
+    "outcome": "verify",
+    "status": "pending",
+    "next_action": "Windows hardware and virtual camera verification required"
+  }
+]
