@@ -34,3 +34,7 @@ use the editor.
 - Keep models and media as asset pointers and materialize them for offline desktop packaging; native libraries require real local files.
 - Keep original effect implementations separate from new effect modules; preserving their rendering prevents migration regressions.
 - Use bounded JSON-line commands/status and latest-frame delivery for the worker bridge; preview backpressure must not block video processing.
+- Build the offline Electron client from electron/entry.tsx, reusing the workspace without SSR; camera processing stays in the local Python worker.
+- Package embedded Windows Python with Windows wheels and materialized asset pointers; desktop users should not need Python or network downloads.
+- Validate renderer commands in Electron and bind its static server to loopback with same-origin checks; renderer input must never choose executables.
+- Disable ASAR for desktop packaging; embedded Python, models, and native DLLs require real filesystem paths.

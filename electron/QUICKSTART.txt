@@ -1,0 +1,31 @@
+VanishCam for Windows x64 — preview release
+
+1. Extract the entire ZIP to a folder. Do not run the EXE inside the ZIP.
+2. Open VanishCam.exe. Python, models, and effects are included.
+3. Select your physical webcam in Camera settings, then Start Camera.
+4. Install the free OBS Studio from https://obsproject.com/download
+   (its installer supplies OBS Virtual Camera). Restart Windows if needed.
+5. Leave OBS's "Start Virtual Camera" output STOPPED. VanishCam sends directly
+   to the OBS driver. In VanishCam, select OBS Virtual Camera and Connect.
+6. In Zoom, select OBS Virtual Camera as the video device. For WhatsApp Desktop,
+   select it in call camera settings if your version offers camera selection.
+   Keep VanishCam running throughout the call. Audio uses your normal microphone.
+7. Capture Background, leave the frame for four seconds, then try an effect.
+
+Alternative: install Unity Capture and choose it in VanishCam settings and in
+your call app. Do not use both outputs at once.
+
+Troubleshooting:
+- Close other apps that own the physical webcam, including OBS camera sources.
+- Windows Settings > Privacy & security > Camera: allow desktop apps.
+- Missing VCRUNTIME DLL? Install Microsoft's Visual C++ 2015–2022 x64 Runtime.
+- Unsigned preview: Windows may show an unknown-publisher warning. Review the
+  source before deciding whether to use More info > Run anyway.
+- Virtual Desktop (the VR app) is not a webcam driver and is not an integration
+  provided by this package. VanishCam uses OBS/Unity virtual camera drivers.
+
+Verification status:
+This package was cross-packaged on Linux. The UI and bridge tests run here,
+but Windows launch, physical webcam access, and real Zoom/WhatsApp calls have
+not been tested. Treat it as a preview, not a verified production release.
+No installer, paid filters, recording, uploading, or license activation.
