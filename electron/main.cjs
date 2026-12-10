@@ -23,7 +23,7 @@ function startWorker(config) {
   if (!fs.existsSync(python) || !fs.existsSync(script)) throw new Error('The desktop camera engine is missing. Extract the entire download before opening VanishCam.exe.');
   const child = spawn(python,['-u',script,'--config',JSON.stringify(config)],{cwd:path.dirname(script),windowsHide:true,stdio:['pipe','pipe','pipe']});
   worker = child;
-  let pending = '';
+  let pending = '', diagnostics = '', reportedError = false;
   child.stdout.setEncoding('utf8');
   child.stdout.on('data',chunk => {
     pending += chunk;
@@ -31,13 +31,19 @@ function startWorker(config) {
     let i;
     while ((i=pending.indexOf('\n'))>=0) {
       const line=pending.slice(0,i); pending=pending.slice(i+1);
-      try { const event=JSON.parse(line); if (['status','frame','error','stopped'].includes(event.type)) send(event); } catch { /* Native diagnostics are not commands. */ }
+      try { const event=JSON.parse(line); if (event.type === 'error') reportedError = true; if (['status','frame','error','stopped'].includes(event.type)) send(event); } catch { /* Native diagnostics are not commands. */ }
     }
   });
-  child.stderr.on('data',() => {}); // Drain diagnostics; never expose unbounded native logs.
+  child.stderr.on('data',chunk => { diagnostics=(diagnostics+chunk.toString()).slice(-4096); });
   child.stdin.on('error',() => {});
-  child.on('error',() => send({type:'error',message:'Windows could not start the camera engine. Extract all files and install the Microsoft Visual C++ x64 Runtime.'}));
-  child.on('exit',() => { if (worker === child) { worker=undefined; clearTimeout(stopTimer); send({type:'stopped'}); } });
+  child.on('error',() => { reportedError=true; send({type:'error',message:'Windows could not start the camera engine. Extract all files and install the Microsoft Visual C++ x64 Runtime.'}); });
+  child.on('exit',(code,signal) => { if (worker === child) {
+    if (!reportedError && (code !== 0 || signal)) {
+      const detail=diagnostics.split(/\r?\n/).filter(line => /(?:ImportError|ModuleNotFoundError|OSError|RuntimeError|Error:)/.test(line)).pop();
+      send({type:'error',message:`Camera engine stopped unexpectedly (${signal || code}). ${detail ? detail.slice(0,500) : 'Extract the entire ZIP, allow camera access in Windows settings, and install the Microsoft Visual C++ x64 Runtime.'}`});
+    }
+    worker=undefined; clearTimeout(stopTimer); send({type:'stopped'});
+  } });
 }
 function trusted(event) { return win && event.sender === win.webContents && event.senderFrame?.url.startsWith(`${ORIGIN}/`); }
 ipcMain.handle('engine-command',(event,command) => {

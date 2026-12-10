@@ -53,3 +53,28 @@ npm run dev
 - TypeScript
 - React
 - Tailwind CSS
+
+## v1.0.1 packaging gate
+
+After staging/building, run `python3 electron/smoke.py /tmp/vanish-stage` on Windows
+with the embedded Python. On Linux the compatibility-only equivalent is
+`python3 electron/smoke.py /tmp/vanish-stage --runner wine` (Wine must be installed).
+A failure blocks release. This imports the actual worker and verifies that linked
+CSS contains the workspace layout; it does not claim camera/driver verification.
+Use `python3 electron/package-release.py /tmp/vanish-stage /tmp/vanish-release`
+(with the same optional `--runner wine`) to enforce the gate before invoking
+Electron Packager. Never package directly around a failed smoke gate.
+When reusing a previous release runtime, replace native source and client output,
+preserving materialized asset paths. Never reuse an older smoke report.
+
+The current round fixes missing styling only, not a redesign or new effects.
+Tracking uses one asynchronous in-flight task and reduced inference resolution so
+slow model execution does not block video output or queue stale frames.
+Direct DroidCam output is unsupported; documented OBS-to-DroidCam routing uses the
+vendor's plugin and drivers. Windows hardware FPS and WhatsApp calls remain user
+acceptance checks, not tested claims.
+
+Focused v1.0.1 checks pass (10 frontend, 5 Electron, 7 Python). Broader legacy
+imported tests are not green: 80 ran with 2 failures and 10 errors in outdated
+menu/licensing expectations, unavailable assets and headless GUI paths. They are
+not evidence of a fully passed original-app regression suite.

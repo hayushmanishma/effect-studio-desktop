@@ -19,8 +19,10 @@ sys.stdout = sys.stderr
 import cv2
 import mediapipe as mp
 import numpy as np
-from mediapipe.tasks import python, vision
+from mediapipe.tasks import python
+from mediapipe.tasks.python import vision
 import vanish_cam as core
+from inference import LatestInference
 from extra_effects import ExtraEffect, DURATIONS
 from gesture_controls import GestureGate, match_landmark_gesture
 from goku_effect import GokuGestureGate, GokuTeleport, TELEPORT_SECONDS
@@ -94,8 +96,10 @@ class Engine:
         self.init_mode(mode,settings)
     def init_mode(self, mode, settings):
         if mode not in MODES:raise ValueError("Unknown effect")
+        if hasattr(self,"inference"):self.inference.close()
         self.tasks.close()
         self.tasks=ExitStack()
+        self.inference=LatestInference()
         try:
             self.mode,self.settings=mode,settings
             self.segmenter,self.recognizer=core.create_tasks(mode if mode in core.ALL_MODES else "normal")
@@ -174,22 +178,28 @@ class Engine:
         if self.sound:
             try:self.sound.play()
             except RuntimeError:pass
-    def detect(self, image, stamp, now):
+    def analyze(self, frame, stamp, target):
+        width=640 if self.settings.get("quality")=="high" else 384
+        h,w=frame.shape[:2]
+        small=cv2.resize(frame,(min(width,w),round(h*min(width,w)/w)))
+        image=mp.Image(image_format=mp.ImageFormat.SRGB,data=cv2.cvtColor(small,cv2.COLOR_BGR2RGB))
+        mask=core.person_mask(self.segmenter,image,stamp,image.width,image.height)
+        hands_count=0
         if self.mode=="goku":matched=self.recognizer.recognize_pose(image,stamp)
-        elif self.mode=="itachi":matched=self.recognizer.recognize_pose(image,stamp,self.mask)
+        elif self.mode=="itachi":matched=self.recognizer.recognize_pose(image,stamp,mask)
         elif self.mode=="naruto":matched=self.recognizer.recognize_joined_hands(image,stamp)
         elif self.mode in ("normal","particles"):
             name,score=core.recognize_gesture(self.recognizer,image,stamp)
             matched=name=="Victory" and score>=.62
-            self.hands=1 if name!="No_Hand" else 0
+            hands_count=1 if name!="No_Hand" else 0
         else:
             hands=self.extra_hands.detect_for_video(image,stamp).hand_landmarks
             faces=self.extra_faces.detect_for_video(image,stamp).detections
             top=faces[0].bounding_box.origin_y/image.height if faces else None
-            target=self.settings.get("returnGesture" if self.phase=="vanished" else "gesture","open_palm")
             matched=match_landmark_gesture(hands,target,top)
-            self.hands=len(hands)
-        self.hands=getattr(self.recognizer,"last_hand_count",self.hands)
+            hands_count=len(hands)
+        return cv2.resize(mask,(w,h)),matched,getattr(self.recognizer,"last_hand_count",hands_count)
+    def detection(self, matched, now):
         self.gesture="recognized" if matched else "none"
         if self.phase not in ("ready","vanished"):return
         if self.mode in ("normal","particles","naruto"):
@@ -246,16 +256,16 @@ class Engine:
                     except Exception as error:self.output.emit({"type":"error","message":str(error)})
                 if not self.running:break
                 stamp=max(1,int((now-self.started)*1000))
-                if now-self.last_segment>=.08:
-                    rgb=cv2.cvtColor(self.frame,cv2.COLOR_BGR2RGB)
-                    image=mp.Image(image_format=mp.ImageFormat.SRGB,data=rgb)
-                    h,w=self.frame.shape[:2]
-                    self.mask=core.person_mask(self.segmenter,image,stamp,w,h)
-                    self.last_segment=now
-                    if now-self.last_gesture>=.14:
-                        try:self.detect(image,stamp,now)
-                        except ValueError as error:self.output.emit({"type":"error","message":str(error)})
-                        self.last_gesture=now
+                try:
+                    result=self.inference.poll()
+                    if result is not None:
+                        self.mask,matched,self.hands=result
+                        self.detection(matched,now)
+                    if now-self.last_segment>=.08:
+                        target=self.settings.get("returnGesture" if self.phase=="vanished" else "gesture","open_palm")
+                        if self.inference.submit(self.analyze,self.frame.copy(),stamp,target):self.last_segment=now
+                except Exception as error:
+                    raise RuntimeError(f"Camera tracking failed: {error}") from error
                 display=self.render(now)
                 if self.virtual:
                     try:core.send_virtual_frame(self.virtual,display)
@@ -267,7 +277,8 @@ class Engine:
                     success,jpeg=cv2.imencode(".jpg",preview,[cv2.IMWRITE_JPEG_QUALITY,78])
                     if success:self.output.emit({"type":"frame","jpeg":base64.b64encode(jpeg).decode("ascii")})
                     self.last_preview=now
-                self.fps=.9*self.fps+.1/max(.001,time.perf_counter()-loop)
+                self.fps=.9*self.fps+.1/max(.001,now-getattr(self,"previous_frame",now-.033))
+                self.previous_frame=now
                 if now-last_status>=.25:self.status(now);last_status=now
                 time.sleep(max(0,1/self.settings.get("fps",30)-(time.perf_counter()-loop)))
         finally:
@@ -275,6 +286,7 @@ class Engine:
     def close(self):
         if self.capture:self.capture.release();self.capture=None
         if self.virtual:self.virtual.close();self.virtual=None
+        self.inference.close()
         self.tasks.close()
 
 def main():

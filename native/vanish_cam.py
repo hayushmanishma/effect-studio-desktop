@@ -405,6 +405,8 @@ def open_camera(index: int, width: int, height: int) -> cv2.VideoCapture:
             f"Webcam {index} non disponibile. Chiudi le altre app oppure prova --camera 1."
         )
 
+    if platform.system() == "Windows":
+        capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
     capture.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     capture.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
     capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)

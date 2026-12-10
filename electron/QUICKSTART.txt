@@ -1,4 +1,4 @@
-VanishCam for Windows x64 — preview release
+VanishCam for Windows x64 — v1.0.1 preview release
 
 1. Extract the entire ZIP to a folder. Do not run the EXE inside the ZIP.
 2. Open VanishCam.exe. Python, models, and effects are included.
@@ -7,8 +7,8 @@ VanishCam for Windows x64 — preview release
    (its installer supplies OBS Virtual Camera). Restart Windows if needed.
 5. Leave OBS's "Start Virtual Camera" output STOPPED. VanishCam sends directly
    to the OBS driver. In VanishCam, select OBS Virtual Camera and Connect.
-6. In Zoom, select OBS Virtual Camera as the video device. For WhatsApp Desktop,
-   select it in call camera settings if your version offers camera selection.
+6. In Zoom, select OBS Virtual Camera as the video device. For WhatsApp Desktop
+   calls that hide this device, follow the DroidCam routing instructions below.
    Keep VanishCam running throughout the call. Audio uses your normal microphone.
 7. Capture Background, leave the frame for four seconds, then try an effect.
 
@@ -25,7 +25,26 @@ Troubleshooting:
   provided by this package. VanishCam uses OBS/Unity virtual camera drivers.
 
 Verification status:
-This package was cross-packaged on Linux. The UI and bridge tests run here,
+This package was cross-packaged on Linux. Bundled Windows Python imports the
+worker successfully under Wine, and packaged CSS/UI/bridge checks pass here,
 but Windows launch, physical webcam access, and real Zoom/WhatsApp calls have
 not been tested. Treat it as a preview, not a verified production release.
 No installer, paid filters, recording, uploading, or license activation.
+v1.0.1 changes and WhatsApp calls:
+- Connect can be pressed before Start Camera; it starts the physical camera first.
+- Tracking runs separately from video delivery at reduced inference resolution.
+  Actual FPS depends on your webcam and PC. Choose 640 x 360 for slower PCs.
+- Engine startup errors stay visible in the app; packaged workspace CSS is included.
+- VanishCam does NOT send directly to DroidCam's kernel camera driver.
+  pyvirtualcam supports OBS/Unity Capture, not the DroidCam Video driver protocol.
+  For WhatsApp calls that hide OBS Virtual Camera:
+  1. Install OBS Studio, the DroidCam Virtual Output OBS plugin, AND new DroidCam
+     drivers from https://github.com/dev47apps/droidcam-obs-virtual-output/releases
+     (not legacy DroidCam Classic / DroidCam Source 3).
+  2. In VanishCam select OBS Virtual Camera and Connect. Keep OBS's built-in
+     Start Virtual Camera STOPPED (VanishCam owns that output).
+  3. In OBS add Video Capture Device > OBS Virtual Camera as the only video source.
+     Do not select your physical webcam. Set OBS video size/FPS to match VanishCam.
+  4. In OBS use Tools > DroidCam Virtual Output > Active and start its video output.
+  5. Select DroidCam Video in WhatsApp's call settings. Keep both apps running.
+     Use your normal microphone. Actual WhatsApp call compatibility is unverified.
