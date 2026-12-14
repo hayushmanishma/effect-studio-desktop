@@ -41,3 +41,5 @@ use the editor.
 - Keep model inference in a single bounded background task at reduced tracking resolution; video delivery must not wait on slow tracking or accumulate stale frames.
 - Gate Windows release ZIPs on importing the worker with the staged embedded Python and checking linked workspace CSS; static imports and hosted previews do not validate Windows DLLs.
 - Treat DroidCam Video as an external OBS-plugin output, not a pyvirtualcam backend; selecting an unsupported backend cannot implement its kernel-driver protocol.
+
+- Keep carousel navigation and presentation preferences in the shared workspace renderer; camera commands and native rendering remain independent of theme and card shape.

@@ -5,7 +5,8 @@
 - [x] v1.0.1: investigate DroidCam and document OBS → DroidCam Video fallback in the app and quickstart; no direct DroidCam backend claimed.
 - [x] v1.0.1: deliver inspected new ZIP; 3,973 entries verified with EXE, corrected worker, offline assets, linked CSS and passed smoke report.
 - [ ] Real Windows 10 acceptance: physical camera FPS, gesture/effect quality, Zoom and WhatsApp calls — requires the user's machine and installed drivers.
-- [ ] Later phase: new free Snapchat-style effects and broader redesign — explicitly deferred; not included this round.
+- [ ] Later phase: new free Snapchat-style effects — still deferred.
+- [x] Sketch-based redesign: layered effect carousel, search, translucent navigation, bottom controls, shapes and themes; verified with browser interactions and 12 passing frontend tests.
 
 ## Verification
 - 10 frontend tests, 5 Electron tests, and 7 focused Python tests pass.
