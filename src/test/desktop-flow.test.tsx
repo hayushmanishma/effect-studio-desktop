@@ -55,3 +55,11 @@ test('Quick reaction time is sent to the camera while presentation choices do no
   await waitFor(() => expect(api.command).toHaveBeenCalledTimes(1));
   expect(api.command.mock.calls[0]?.[0]).toMatchObject({ action: 'start', effect: 'goku', settings: { hold: 0.5 } });
 });
+
+test('Sample autoplay can be paused and stays paused when switching effects', async () => {
+  render(<VanishWorkspace />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Pause preview' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Pause preview' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next effect' }));
+  expect(screen.getByRole('button', { name: 'Play preview' })).toBeEnabled();
+});

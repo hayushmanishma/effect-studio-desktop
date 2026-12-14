@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { effectMedia, studioUrl } from "@/lib/effect-media";
 import type { EffectId } from "@/lib/effects";
 
-export function SamplePreview({ effect, playing, duration, onEnd }: { effect: EffectId; playing: boolean; duration: number; onEnd: () => void }) {
+export function SamplePreview({ effect, playing, duration, onEnd, loop = false }: { effect: EffectId; playing: boolean; duration: number; onEnd: () => void; loop?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const callback = useRef(onEnd);
   callback.current = onEnd;
@@ -12,11 +12,12 @@ export function SamplePreview({ effect, playing, duration, onEnd }: { effect: Ef
     if (!element || !context) return;
     let disposed = false;
     let request = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const image = new Image();
     image.onload = () => {
       if (disposed) return;
       if (!playing) { context.drawImage(image, 0, 0, 640, 360); return; }
-      const started = performance.now();
+      let started = performance.now();
       const render = () => {
         if (disposed) return;
         const progress = Math.min(1, (performance.now() - started) / (duration * 1000));
@@ -25,12 +26,16 @@ export function SamplePreview({ effect, playing, duration, onEnd }: { effect: Ef
         const height = image.naturalHeight / 3;
         context.drawImage(image, (frame % 4) * width, Math.floor(frame / 4) * height, width, height, 0, 0, 640, 360);
         if (progress < 1) request = requestAnimationFrame(render);
-        else window.setTimeout(() => { if (!disposed) callback.current(); }, 650);
+        else timer = setTimeout(() => {
+          if (disposed) return;
+          if (loop) { started = performance.now(); request = requestAnimationFrame(render); }
+          else callback.current();
+        }, 650);
       };
       request = requestAnimationFrame(render);
     };
     image.src = playing ? effectMedia[effect].atlas : studioUrl;
-    return () => { disposed = true; cancelAnimationFrame(request); };
-  }, [effect, playing, duration]);
+    return () => { disposed = true; cancelAnimationFrame(request); clearTimeout(timer); };
+  }, [effect, playing, duration, loop]);
   return <canvas ref={canvas} width={640} height={360} aria-label={`${effect} sample effect preview`} className="h-full w-full object-contain" />;
 }

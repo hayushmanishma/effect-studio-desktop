@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowDownToLine, ArrowUpRight, Camera, Check, ChevronLeft, ChevronDown, ChevronRight, CircleHelp, Hand, Layers3, LockKeyhole, Maximize2, Minus, Monitor, MoreHorizontal, Play, Radio, RotateCcw, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Square, Star, Volume2, WandSparkles, X, Zap } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowUpRight, Camera, Check, ChevronLeft, ChevronDown, ChevronRight, CircleHelp, Hand, Layers3, LockKeyhole, Maximize2, Minus, Monitor, MoreHorizontal, Pause, Play, Radio, RotateCcw, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Square, Star, Volume2, WandSparkles, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,6 +23,7 @@ export function VanishWorkspace() {
   const [engine, setEngine] = useState<EngineEvent>({ type: "status", phase: "stopped" });
   const [frame, setFrame] = useState<string>();
   const [playing, setPlaying] = useState(false);
+  useEffect(() => { setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   const [dialog, setDialog] = useState<"settings" | "help" | "gestures" | null>(null);
   const [error, setError] = useState<string>();
   const [advanced, setAdvanced] = useState(false);
@@ -74,7 +75,7 @@ export function VanishWorkspace() {
   function chooseEffect(id: EffectId) {
     const chosen = effects.find((item) => item.id === id);
     if (!chosen) return;
-    setSelected(id); setPlaying(false);
+    setSelected(id);
     const updated = { ...settings, gesture: chosen.gesture, returnGesture: chosen.gesture };
     setSettings(updated);
     if (running) void command({ action: "start", effect: id, settings: updated });
@@ -109,10 +110,10 @@ export function VanishWorkspace() {
           {[-2, -1, 1, 2].map((offset) => { if (visibleEffects.length < 2) return null; const neighbor = visibleEffects[((activeIndex < 0 ? 0 : activeIndex) + offset + visibleEffects.length) % visibleEffects.length]; if (!neighbor) return null; return <button key={offset} className={`neighbor-card neighbor-${offset < 0 ? "left" : "right"} neighbor-depth-${Math.abs(offset)}`} aria-label={`Browse ${neighbor.name}`} onClick={() => chooseEffect(neighbor.id)}><img src={effectMedia[neighbor.id].thumbnail} width={640} height={360} alt="" fetchPriority="low" /><span>{neighbor.name}</span></button>; })}
           <Button variant="ghost" size="icon" className="carousel-arrow carousel-arrow-left" aria-label="Previous effect" disabled={!visibleEffects.length} onClick={() => navigateEffect(-1)}><ChevronLeft size={26} /></Button>
           <Button variant="ghost" size="icon" className="carousel-arrow carousel-arrow-right" aria-label="Next effect" disabled={!visibleEffects.length} onClick={() => navigateEffect(1)}><ChevronRight size={26} /></Button>
-          <div className="center-card">
+          <div className="center-card" key={selected}>
           <div className="preview-heading"><span><span className={cn("status-dot", !running && "inactive-dot")} /> {running ? "LIVE CAMERA" : "SAMPLE PREVIEW"}</span><Button size="icon" variant="ghost" title="Fullscreen preview" onClick={() => void preview.current?.requestFullscreen()}><Maximize2 /></Button></div>
         <div className="preview-frame" ref={preview}>
-          {running && frame ? <img src={frame} className="live-frame" alt="Live processed camera" /> : <SamplePreview effect={selected} playing={playing} duration={effect.duration} onEnd={() => setPlaying(false)} />}
+          {running && frame ? <img src={frame} className="live-frame" alt="Live processed camera" /> : <SamplePreview effect={selected} playing={playing} duration={effect.duration} loop onEnd={() => setPlaying(false)} />}
           <div className="preview-corner top-left" /><div className="preview-corner top-right" /><div className="preview-corner bottom-left" /><div className="preview-corner bottom-right" />
           <div className="preview-topline"><span className="preview-pill"><span className={cn("status-dot", !running && "inactive-dot")} />{running ? `${engine.fps ?? 0} FPS` : "Sample scene"}</span><span className="preview-pill">{settings.width} × {settings.height}</span></div>
           {!running && !playing && <Button className="sample-play" variant="secondary" size="icon" title="Preview selected effect on sample scene" onClick={() => setPlaying(true)}><Play className="fill-current" /></Button>}
@@ -127,7 +128,7 @@ export function VanishWorkspace() {
         <div className="quick-controls"><div><Hand size={18} /><label htmlFor="quick-gesture">Gesture</label><select id="quick-gesture" value={settings.gesture} disabled={original} onChange={(event) => setSettings({ ...settings, gesture: event.target.value as GestureId })}>{gestures.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div><div><Zap size={18} /><label htmlFor="quick-reaction">Reaction time</label><input id="quick-reaction" type="number" min="0.1" max="10" step="0.1" value={settings.hold} disabled={original && selected !== "goku"} onChange={(event) => { const hold = Number(event.target.value); if (validateHoldSeconds(hold)) setSettings({ ...settings, hold }); }} /><span>s</span></div><div><Square size={18} /><label htmlFor="card-shape">Card shape</label><select id="card-shape" value={shape} onChange={(event) => setShape(event.target.value)}><option value="rounded">Rounded</option><option value="square">Square corners</option><option value="soft">Extra soft</option></select></div><div><Activity size={18} /><span className="fps-value">{running ? engine.fps ?? 0 : "—"}<small>FPS</small></span><span className="fps-label">{running ? "Live delivery" : "Camera offline"}</span></div></div>
         <div className="camera-toolbar"><Button variant={running ? "secondary" : "default"} onClick={() => running ? void command({ action: "stop" }) : void command({ action: "start", effect: selected, settings })} disabled={busy}>{running ? <Square size={13} /> : <Camera size={15} />}{running ? "Stop Camera" : "Start Camera"}</Button><div className="toolbar-divider" /><Button variant="ghost" onClick={() => void command({ action: "capture" })} disabled={!running || transitioning}><Layers3 size={15} />Capture Background</Button><Button variant="ghost" size="icon" title="Reset to live video" disabled={!running} onClick={() => void command({ action: "reset" })}><RotateCcw /></Button><span className="toolbar-tail"><span className={cn("status-dot", !backgroundReady && "inactive-dot")} />{backgroundReady ? "Background ready" : "Background not captured"}</span></div>
         {error && <div className="error-banner" role="alert"><CircleHelp size={17} /><span>{error}</span><Button variant="ghost" size="icon" title="Dismiss message" onClick={() => setError(undefined)}><X /></Button></div>}
-        <div className="studio-actions"><Button variant="outline" onClick={() => setPlaying(true)} disabled={running || playing}><Play size={14} />{playing ? "Previewing…" : "Preview effect"}</Button><Button variant="ghost" onClick={() => setDialog("gestures")}><Hand size={14} />Gesture Lab</Button><Button variant="ghost" aria-expanded={controls} onClick={() => setControls(!controls)}><SlidersHorizontal size={14} />Effect controls<ChevronDown size={14} /></Button><Button variant="ghost" onClick={() => setDialog("settings")}><Settings2 size={14} />Camera settings</Button></div>
+        <div className="studio-actions"><Button variant="outline" onClick={() => setPlaying(!playing)} disabled={running}>{playing ? <Pause size={14} /> : <Play size={14} />}{playing ? "Pause preview" : "Play preview"}</Button><Button variant="ghost" onClick={() => setDialog("gestures")}><Hand size={14} />Gesture Lab</Button><Button variant="ghost" aria-expanded={controls} onClick={() => setControls(!controls)}><SlidersHorizontal size={14} />Effect controls<ChevronDown size={14} /></Button><Button variant="ghost" onClick={() => setDialog("settings")}><Settings2 size={14} />Camera settings</Button></div>
         <section className="output-section"><div className="output-icon"><Radio size={20} /></div><div><h3>Take the magic with you.</h3><p>{engine.virtual ? `Connected to ${engine.virtualDevice ?? "virtual camera"}` : "Virtual camera output"}</p><p className="field-hint">WhatsApp calls may need DroidCam Video through OBS. <Button variant="link" size="sm" onClick={() => setDialog("help")}>Connection help</Button></p></div><Button variant={engine.virtual ? "default" : "outline"} size="sm" onClick={() => void connectVirtual()} disabled={busy}><Radio size={13} />{engine.virtual ? "Disconnect" : "Connect"}<ArrowUpRight size={12} /></Button></section>
         <div className="workspace-footnote"><ShieldCheck size={12} /> No recording. No uploads. Just you and your camera.</div>
       </main>
