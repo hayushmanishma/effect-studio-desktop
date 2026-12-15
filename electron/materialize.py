@@ -34,7 +34,13 @@ def materialize(pointer):
     destination = stage / 'dist' / url.lstrip('/')
     destination.parent.mkdir(parents=True, exist_ok=True)
     if not destination.exists() or destination.stat().st_size != data['size']:
-        subprocess.run(['lovable-assets', 'get', '--file', str(pointer), '--output', str(destination), '--overwrite'], check=True, capture_output=True)
+        # Prefer the real file committed next to its pointer, so packaging works
+        # in any project without access to this one's asset storage.
+        bundled = root / 'src/assets' / pointer.name.removesuffix('.asset.json')
+        if bundled.is_file() and bundled.stat().st_size == data['size']:
+            shutil.copy2(bundled, destination)
+        else:
+            subprocess.run(['lovable-assets', 'get', '--file', str(pointer), '--output', str(destination), '--overwrite'], check=True, capture_output=True)
     if destination.stat().st_size != data['size']:
         raise ValueError(f'Incomplete asset: {pointer.name}')
     target = native_paths.get(pointer.name.removesuffix('.asset.json'))
